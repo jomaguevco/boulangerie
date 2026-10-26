@@ -84,6 +84,7 @@ h3 { font-size: 24px; }
 }
 .marca-nombre { font-family: var(--serif); font-size: 28px; font-weight: 500; }
 .fecha-hoy { font-size: 15px; color: var(--gris); text-align: right; }
+@media (max-width: 520px) { .fecha-hoy { display: none; } }
 
 .nav-escritorio { display: none; gap: 6px; }
 .nav-escritorio a {

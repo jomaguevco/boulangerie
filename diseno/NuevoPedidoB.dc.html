@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Opción B — Nuevo pedido</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4E6B43}a:hover{color:#2B2A28}
+</style>
+</helmet>
+<div style="display: flex; flex-direction: column; min-height: 100vh; background: #FAF7F0; color: #2B2A28; font-family: 'DM Sans', system-ui, sans-serif; font-size: 14px">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 32px; background: #FFFFFF; border-bottom: 1px solid #E4DED2">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; background: #DCE8D5; display: inline-flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; color: #4E6B43">p</span>
+      <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-size: 24px; font-weight: 500">[Tu pastelería]</span>
+    </div>
+    <nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a href="#" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: #2B2A28; text-decoration: none; font-weight: 500">Pedidos</a>
+      <a href="#" aria-current="page" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; background: #DCE8D5; color: #2B2A28; text-decoration: none; font-weight: 500">Nuevo pedido</a>
+      <a href="#" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: #2B2A28; text-decoration: none; font-weight: 500">Producción</a>
+      <a href="#" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; color: #2B2A28; text-decoration: none; font-weight: 500">Clientes</a>
+    </nav>
+    <span style="color: #6B675F">Lunes 26 de octubre</span>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; flex: 1">
+
+    <section aria-label="Catálogo" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+        <h1 style="margin: 0; font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-weight: 500; font-size: 40px; line-height: 1">Nuevo pedido</h1>
+        <label style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #E4DED2; border-radius: 999px; background: #FFFFFF; color: #6B675F; flex: 1 1 220px; max-width: 320px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <input type="search" placeholder="Buscar producto" style="border: 0; outline: 0; background: transparent; font: inherit; color: #2B2A28; min-width: 0; flex: 1">
+        </label>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" aria-pressed="true" style="height: 40px; padding: 0 16px; border: 1px solid #4E6B43; border-radius: 999px; background: #4E6B43; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Todo</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border: 1px solid #E4DED2; border-radius: 999px; background: #FFFFFF; color: #2B2A28; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Tortas</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border: 1px solid #E4DED2; border-radius: 999px; background: #FFFFFF; color: #2B2A28; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Tartas</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border: 1px solid #E4DED2; border-radius: 999px; background: #FFFFFF; color: #2B2A28; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Macarons</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border: 1px solid #E4DED2; border-radius: 999px; background: #FFFFFF; color: #2B2A28; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Viennoiserie</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border: 1px solid #E4DED2; border-radius: 999px; background: #FFFFFF; color: #2B2A28; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Postres</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 16px">
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #DCE8D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Torta de chocolate 1 kg</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 85</span>
+          </span>
+        </button>
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #F6E3D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Tarta de fresas</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 60</span>
+          </span>
+        </button>
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #DCE8D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Macarons, caja x12</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 48</span>
+          </span>
+        </button>
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #F6E3D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Croissant de almendras</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 7</span>
+          </span>
+        </button>
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #F6E3D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Éclair de vainilla</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 9</span>
+          </span>
+        </button>
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #DCE8D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Mille-feuille</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 12</span>
+          </span>
+        </button>
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #DCE8D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Cheesecake de maracuyá</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 55</span>
+          </span>
+        </button>
+        <button type="button" style="display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid #E4DED2; border-radius: 16px; background: #FFFFFF; text-align: left; font-family: inherit; color: inherit; cursor: pointer; overflow: hidden">
+          <span aria-hidden="true" style="display: block; height: 110px; background: #F6E3D5"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px">
+            <span style="font-size: 15px; font-weight: 500">Pie de limón</span>
+            <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1; color: #4E6B43">S/ 45</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <aside aria-label="Pedido en curso" style="flex: 1 1 360px; box-sizing: border-box; padding: 28px; background: #FFFFFF; border-left: 1px solid #E4DED2; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-weight: 500; font-size: 28px">Pedido</h2>
+        <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-size: 20px; color: #6B675F">#1050</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <label style="display: flex; flex-direction: column; gap: 6px; grid-column: span 2; font-size: 12px; font-weight: 500; color: #6B675F">
+          <span>Cliente</span>
+          <input type="text" placeholder="Nombre y apellido" style="height: 44px; padding: 0 14px; border: 1px solid #E4DED2; border-radius: 12px; background: #FAF7F0; font: inherit; font-size: 14px; color: #2B2A28">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #6B675F">
+          <span>Teléfono</span>
+          <input type="tel" placeholder="9xx xxx xxx" style="height: 44px; padding: 0 14px; border: 1px solid #E4DED2; border-radius: 12px; background: #FAF7F0; font: inherit; font-size: 14px; color: #2B2A28; min-width: 0">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #6B675F">
+          <span>Entrega</span>
+          <input type="text" value="Hoy, 5:30 p. m." style="height: 44px; padding: 0 14px; border: 1px solid #E4DED2; border-radius: 12px; background: #FAF7F0; font: inherit; font-size: 14px; color: #2B2A28; min-width: 0">
+        </label>
+      </div>
+
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+        <li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EFEBE2">
+          <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+            <span style="font-weight: 500">Torta de chocolate 1 kg</span>
+            <span style="font-size: 12px; color: #6B675F">S/ 85 c/u</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px">
+            <button type="button" aria-label="Quitar uno" style="width: 36px; height: 36px; border: 1px solid #E4DED2; border-radius: 50%; background: #FFFFFF; font: inherit; font-size: 16px; color: #2B2A28; cursor: pointer">−</button>
+            <span style="min-width: 24px; text-align: center; font-weight: 500">1</span>
+            <button type="button" aria-label="Agregar uno" style="width: 36px; height: 36px; border: 1px solid #E4DED2; border-radius: 50%; background: #FFFFFF; font: inherit; font-size: 16px; color: #2B2A28; cursor: pointer">+</button>
+          </div>
+          <span style="min-width: 56px; text-align: right; font-weight: 500">S/ 85</span>
+        </li>
+        <li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EFEBE2">
+          <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+            <span style="font-weight: 500">Macarons, caja x12</span>
+            <span style="font-size: 12px; color: #6B675F">S/ 48 c/u</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px">
+            <button type="button" aria-label="Quitar uno" style="width: 36px; height: 36px; border: 1px solid #E4DED2; border-radius: 50%; background: #FFFFFF; font: inherit; font-size: 16px; color: #2B2A28; cursor: pointer">−</button>
+            <span style="min-width: 24px; text-align: center; font-weight: 500">1</span>
+            <button type="button" aria-label="Agregar uno" style="width: 36px; height: 36px; border: 1px solid #E4DED2; border-radius: 50%; background: #FFFFFF; font: inherit; font-size: 16px; color: #2B2A28; cursor: pointer">+</button>
+          </div>
+          <span style="min-width: 56px; text-align: right; font-weight: 500">S/ 48</span>
+        </li>
+        <li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #EFEBE2; border-bottom: 1px solid #EFEBE2">
+          <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+            <span style="font-weight: 500">Éclair de vainilla</span>
+            <span style="font-size: 12px; color: #6B675F">S/ 9 c/u</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 4px">
+            <button type="button" aria-label="Quitar uno" style="width: 36px; height: 36px; border: 1px solid #E4DED2; border-radius: 50%; background: #FFFFFF; font: inherit; font-size: 16px; color: #2B2A28; cursor: pointer">−</button>
+            <span style="min-width: 24px; text-align: center; font-weight: 500">4</span>
+            <button type="button" aria-label="Agregar uno" style="width: 36px; height: 36px; border: 1px solid #E4DED2; border-radius: 50%; background: #FFFFFF; font: inherit; font-size: 16px; color: #2B2A28; cursor: pointer">+</button>
+          </div>
+          <span style="min-width: 56px; text-align: right; font-weight: 500">S/ 36</span>
+        </li>
+      </ul>
+
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #6B675F">
+        <span>Mensaje en la torta / notas</span>
+        <textarea rows="2" placeholder="Ej.: «Feliz cumpleaños, Lucía» · sin nueces" style="padding: 12px 14px; border: 1px solid #E4DED2; border-radius: 12px; background: #FAF7F0; font: inherit; font-size: 14px; color: #2B2A28; resize: vertical"></textarea>
+      </label>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px">
+        <div style="display: flex; justify-content: space-between; color: #6B675F"><span>Subtotal</span><span>S/ 169.00</span></div>
+        <div style="display: flex; justify-content: space-between; color: #6B675F"><span>Adelanto (50 %)</span><span>S/ 84.50</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px solid #EFEBE2">
+          <span style="font-weight: 500">Saldo al entregar</span>
+          <span style="font-family: 'Cormorant Garamond', 'Garamond', Georgia, serif; font-size: 30px; line-height: 1; font-weight: 500">S/ 84.50</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
+        <button type="button" style="height: 48px; border: 0; border-radius: 999px; background: {{accent}}; color: #2B2A28; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Confirmar pedido</button>
+        <button type="button" style="height: 44px; border: 1px solid #E4DED2; border-radius: 999px; background: #FFFFFF; color: #2B2A28; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Guardar borrador</button>
+      </div>
+    </aside>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E8A07C","options":["#E8A07C","#DCE8D5","#F2C7A0","#E6B9C4"]},"$preview":{"width":1366,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#E8A07C' };
+  }
+}
+</script>
+</body>
+</html>

@@ -3,10 +3,12 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import type { Audio, CambioFecha, Compra, Pedido } from "@/lib/tipos";
+import type { Audio, CambioFecha, Compra, Foto, Pedido } from "@/lib/tipos";
 import { capital, faltan, fechaLarga, fechaNumerica, hora, momento, soles } from "@/lib/fechas";
 import { ENTREGADO, PASOS } from "@/lib/pasos";
 import { subirAudio, urlAudio } from "@/lib/audios";
+import { borrarFoto, subirFoto, urlsFotos } from "@/lib/fotos";
+import { linkWhatsappTexto, mensajeConfirmacion, mensajeListo, mensajeSaldo } from "@/lib/mensajes";
 import { linkWhatsapp, saldo as saldoDe, telefonoBonito } from "@/lib/pedidos";
 import { Cabecera, Chip, ChipEstado, Confirmar, MensajeError, Vacio } from "@/components/ui";
 import Icono from "@/components/Icono";
@@ -26,12 +28,79 @@ function Reproductor({ a }: { a: Audio }) {
   );
 }
 
+function Visor({
+  fotos, urls, indice, onCambiar, onCerrar, onBorrar,
+}: {
+  fotos: Foto[]; urls: Record<string, string>; indice: number;
+  onCambiar: (i: number) => void; onCerrar: () => void; onBorrar: (f: Foto) => void;
+}) {
+  const f = fotos[indice];
+  const n = fotos.length;
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCerrar();
+      else if (e.key === "ArrowLeft" && n > 1) onCambiar((indice - 1 + n) % n);
+      else if (e.key === "ArrowRight" && n > 1) onCambiar((indice + 1) % n);
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [indice, n, onCambiar, onCerrar]);
+  if (!f) return null;
+  const url = urls[f.ruta];
+
+  return (
+    <div className="velo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
+      <div className="visor" role="dialog" aria-modal="true" aria-label={`Foto ${indice + 1} de ${n}`}>
+        <div className="visor-cab">
+          <span className="chico suave">Foto {indice + 1} de {n} · {momento(f.created_at)}</span>
+          <span className="fila" style={{ gap: 6 }}>
+            {url && (
+              <a className="btn btn-texto btn-chico" href={url} target="_blank" rel="noopener noreferrer">
+                <Icono nombre="externo" tam={16} /> Abrir original
+              </a>
+            )}
+            <button type="button" className="btn btn-texto btn-chico" style={{ color: "var(--alerta)" }} onClick={() => onBorrar(f)}>
+              <Icono nombre="basura" tam={16} /> Eliminar
+            </button>
+            <button type="button" className="btn btn-secundario btn-icono btn-chico" aria-label="Cerrar" autoFocus onClick={onCerrar}>
+              <Icono nombre="cerrar" tam={18} />
+            </button>
+          </span>
+        </div>
+        <div className="visor-imagen">
+          {url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt={`Foto del diseño ${indice + 1}`} />
+          ) : (
+            <span style={{ padding: 48, color: "var(--blanco)" }}>No se pudo abrir esta foto.</span>
+          )}
+          {n > 1 && (
+            <>
+              <button type="button" className="btn btn-secundario btn-icono visor-nav izq" aria-label="Foto anterior" onClick={() => onCambiar((indice - 1 + n) % n)}>
+                <Icono nombre="volver" />
+              </button>
+              <button type="button" className="btn btn-secundario btn-icono visor-nav der" aria-label="Foto siguiente" onClick={() => onCambiar((indice + 1) % n)}>
+                <Icono nombre="siguiente" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DetallePedido({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [p, setP] = useState<Pedido | null>(null);
   const [cambios, setCambios] = useState<CambioFecha[]>([]);
   const [audios, setAudios] = useState<Audio[]>([]);
   const [compras, setCompras] = useState<Compra[]>([]);
+  const [fotos, setFotos] = useState<Foto[]>([]);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [verFoto, setVerFoto] = useState<number | null>(null);
+  const [borrarF, setBorrarF] = useState<Foto | null>(null);
+  const [subiendoFoto, setSubiendoFoto] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [preguntar, setPreguntar] = useState<"pagado" | "cancelar" | "reactivar" | null>(null);
@@ -39,18 +108,24 @@ export default function DetallePedido({ params }: { params: Promise<{ id: string
   const [subiendo, setSubiendo] = useState(false);
 
   const cargar = useCallback(async () => {
-    const [a, b, c, d] = await Promise.all([
+    const [a, b, c, d, e] = await Promise.all([
       supabase.from("pedidos").select("*, pedido_items(*)").eq("id", id).single(),
       supabase.from("cambios_fecha").select("*").eq("pedido_id", id).order("created_at", { ascending: false }),
       supabase.from("pedido_audios").select("*").eq("pedido_id", id).order("created_at"),
       supabase.from("compras").select("*").eq("pedido_id", id).order("created_at"),
+      supabase.from("pedido_fotos").select("*").eq("pedido_id", id).order("created_at"),
     ]);
     if (a.error) return setError(a.error.message);
     setP(a.data as Pedido);
     setCambios((b.data as CambioFecha[]) ?? []);
     setAudios((c.data as Audio[]) ?? []);
     setCompras((d.data as Compra[]) ?? []);
+    const fs = (e.data as Foto[]) ?? [];
+    setFotos(fs);
+    setUrls(await urlsFotos(fs.map((f) => f.ruta)));
   }, [id]);
+
+  const cerrarVisor = useCallback(() => setVerFoto(null), []);
 
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -90,6 +165,39 @@ export default function DetallePedido({ params }: { params: Promise<{ id: string
     setSubiendo(false);
     cargar();
   }
+
+  async function adjuntarFotos(archivos: FileList | null) {
+    if (!archivos?.length) return;
+    const lista = Array.from(archivos).filter((a) => a.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(a.name));
+    if (lista.length === 0) return setAviso("No se pudo subir: elige archivos de imagen.");
+    setSubiendoFoto(true);
+    let fallos = 0;
+    let ultimoError = "";
+    for (const a of lista) {
+      try { await subirFoto(p!.id, a); } catch (e) { fallos++; ultimoError = (e as Error).message; }
+    }
+    setSubiendoFoto(false);
+    const ok = lista.length - fallos;
+    if (fallos) setAviso(`No se pudo subir ${fallos === 1 ? "una foto" : `${fallos} fotos`}${ok ? ` (sí se subieron ${ok})` : ""}: ${ultimoError}`);
+    else setAviso(ok === 1 ? "Foto agregada." : `${ok} fotos agregadas.`);
+    cargar();
+  }
+
+  async function quitarFoto(f: Foto) {
+    setOcupado(true);
+    try {
+      await borrarFoto(f);
+      setAviso("Foto eliminada.");
+      setVerFoto(null);
+    } catch (e) {
+      setAviso("No se pudo eliminar la foto: " + (e as Error).message);
+    }
+    setOcupado(false);
+    setBorrarF(null);
+    cargar();
+  }
+
+  const tel = p.cliente_telefono;
 
   return (
     <>
@@ -173,6 +281,41 @@ export default function DetallePedido({ params }: { params: Promise<{ id: string
           <section className="tarjeta">
             <div className="tarjeta-cab">
               <div>
+                <h2>Fotos del diseño</h2>
+                <p>Referencias que mandó la clienta o fotos de la torta terminada.</p>
+              </div>
+              <label className="btn btn-secundario btn-chico" style={{ cursor: subiendoFoto ? "not-allowed" : "pointer", opacity: subiendoFoto ? 0.55 : undefined }}>
+                <Icono nombre="foto" tam={16} /> {subiendoFoto ? "Subiendo…" : "Subir fotos"}
+                <input type="file" accept="image/*" multiple hidden disabled={subiendoFoto}
+                  onChange={(e) => { adjuntarFotos(e.target.files); e.target.value = ""; }} />
+              </label>
+            </div>
+            {fotos.length === 0 ? (
+              <Vacio titulo="Sin fotos">
+                <span className="chico">Sube capturas del diseño para tenerlas a mano al decorar.</span>
+              </Vacio>
+            ) : (
+              <ul className="fotos" style={{ listStyle: "none", margin: 0 }}>
+                {fotos.map((f, k) => (
+                  <li key={f.id} className="foto">
+                    <button type="button" className="foto-abrir" onClick={() => setVerFoto(k)} aria-label={`Ver foto ${k + 1}`}>
+                      {urls[f.ruta]
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img src={urls[f.ruta]} alt={`Foto del diseño ${k + 1}`} loading="lazy" />
+                        : <span>Sin vista previa</span>}
+                    </button>
+                    <button type="button" className="btn btn-secundario btn-icono foto-borrar" title="Eliminar foto" aria-label={`Eliminar foto ${k + 1}`} onClick={() => setBorrarF(f)}>
+                      <Icono nombre="basura" tam={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="tarjeta">
+            <div className="tarjeta-cab">
+              <div>
                 <h2>Audios</h2>
                 <p>Mensajes de voz adjuntos al pedido.</p>
               </div>
@@ -213,10 +356,26 @@ export default function DetallePedido({ params }: { params: Promise<{ id: string
                 <div className="negrita">{p.cliente_nombre}</div>
                 {p.cliente_telefono && <div className="suave">{telefonoBonito(p.cliente_telefono)}</div>}
               </div>
-              {p.cliente_telefono && (
+              {tel && (
                 <div className="fila envolver" style={{ gap: 8 }}>
-                  <a className="btn btn-verde btn-chico" href={linkWhatsapp(p.cliente_telefono)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                  <a className="btn btn-secundario btn-chico" href={`tel:${p.cliente_telefono.replace(/\s/g, "")}`}><Icono nombre="telefono" tam={16} /> Llamar</a>
+                  <a className="btn btn-verde btn-chico" href={linkWhatsapp(tel)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                  <a className="btn btn-secundario btn-chico" href={`tel:${tel.replace(/\s/g, "")}`}><Icono nombre="telefono" tam={16} /> Llamar</a>
+                </div>
+              )}
+              {tel && !p.cancelado && (
+                <div className="acciones-wa">
+                  <span className="titulo-chico">Enviar por WhatsApp</span>
+                  <a className="btn btn-secundario btn-chico" href={linkWhatsappTexto(tel, mensajeConfirmacion(p))} target="_blank" rel="noopener noreferrer">
+                    <Icono nombre="mensaje" tam={16} /> Confirmar pedido
+                  </a>
+                  <a className="btn btn-secundario btn-chico" href={linkWhatsappTexto(tel, mensajeListo(p))} target="_blank" rel="noopener noreferrer">
+                    <Icono nombre="check" tam={16} /> Pedido listo
+                  </a>
+                  {saldo > 0 && (
+                    <a className="btn btn-secundario btn-chico" href={linkWhatsappTexto(tel, mensajeSaldo(p))} target="_blank" rel="noopener noreferrer">
+                      <Icono nombre="dinero" tam={16} /> Recordar saldo ({soles(saldo)})
+                    </a>
+                  )}
                 </div>
               )}
               <Link className="chico" href={`/pedidos?estado=todos&q=${encodeURIComponent(p.cliente_telefono || p.cliente_nombre)}`}>Ver todos sus pedidos</Link>
@@ -277,6 +436,13 @@ export default function DetallePedido({ params }: { params: Promise<{ id: string
         </aside>
       </div>
 
+      {verFoto !== null && !borrarF && (
+        <Visor fotos={fotos} urls={urls} indice={verFoto} onCambiar={setVerFoto} onCerrar={cerrarVisor} onBorrar={setBorrarF} />
+      )}
+      {borrarF && (
+        <Confirmar titulo="¿Eliminar esta foto?" texto="La foto se borrará del pedido y no se podrá recuperar." peligro
+          confirmar="Eliminar foto" ocupado={ocupado} onCancelar={() => setBorrarF(null)} onConfirmar={() => quitarFoto(borrarF)} />
+      )}
       {preguntar === "pagado" && (
         <Confirmar titulo="¿Marcar como pagado?" texto={`Se registrará el pago completo de ${soles(Number(p.total))} (el saldo de ${soles(saldo)} queda en cero).`}
           confirmar="Marcar pagado" ocupado={ocupado} onCancelar={() => setPreguntar(null)}

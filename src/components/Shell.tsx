@@ -16,6 +16,7 @@ const MENU: { href: string; texto: string; icono: NombreIcono }[] = [
   { href: "/productos", texto: "Productos", icono: "productos" },
   { href: "/reportes", texto: "Reportes", icono: "reportes" },
   { href: "/compras", texto: "Compras", icono: "compras" },
+  { href: "/ajustes", texto: "Ajustes", icono: "ajustes" },
 ];
 
 function Marca() {

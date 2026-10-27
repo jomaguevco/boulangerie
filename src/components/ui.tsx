@@ -64,8 +64,8 @@ export function Vacio({ titulo, children }: { titulo: string; children?: React.R
 }
 
 export function Dialogo({
-  titulo, onCerrar, children, pie,
-}: { titulo: string; onCerrar: () => void; children: React.ReactNode; pie: React.ReactNode }) {
+  titulo, onCerrar, children, pie, ancho,
+}: { titulo: string; onCerrar: () => void; children: React.ReactNode; pie: React.ReactNode; ancho?: boolean }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === "Escape") onCerrar(); };
     window.addEventListener("keydown", h);
@@ -74,7 +74,7 @@ export function Dialogo({
 
   return (
     <div className="velo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
-      <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">
+      <div className={`dialogo${ancho ? " dialogo-ancho" : ""}`} role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">
         <div className="dialogo-cab"><h2 id="dialogo-titulo">{titulo}</h2></div>
         <div className="dialogo-cuerpo">{children}</div>
         <div className="dialogo-pie">{pie}</div>

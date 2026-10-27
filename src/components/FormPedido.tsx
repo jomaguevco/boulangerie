@@ -5,11 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Pedido, PedidoItem, Producto } from "@/lib/tipos";
-import { soles } from "@/lib/fechas";
+import { fechaLarga, soles } from "@/lib/fechas";
+import { leerMaxPedidosDia } from "@/lib/ajustes";
+import { claveCliente, normalizarNombre, normalizarTelefono, telefonoBonito } from "@/lib/pedidos";
 import Icono from "./Icono";
 import { MensajeError } from "./ui";
 
 const num = (v: string) => (v.trim() === "" ? 0 : Number(v));
+
+type ClienteAnterior = { nombre: string; telefono: string | null; ultimo: string };
+type PedidoDelDia = { id: number; cliente_nombre: string };
 
 export default function FormPedido({ inicial }: { inicial?: Pedido }) {
   const router = useRouter();
@@ -40,10 +45,67 @@ export default function FormPedido({ inicial }: { inicial?: Pedido }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
+  // Autocompletar cliente con los pedidos anteriores.
+  const [clientes, setClientes] = useState<ClienteAnterior[]>([]);
+  const [sugerir, setSugerir] = useState(false);
+  const [marcada, setMarcada] = useState(0);
+
+  // Aviso de capacidad del día elegido.
+  const [maxDia, setMaxDia] = useState<number | null>(null);
+  const [delDia, setDelDia] = useState<{ fecha: string; lista: PedidoDelDia[] } | null>(null);
+
   useEffect(() => {
     supabase.from("productos").select("*").eq("activo", true).order("categoria").order("nombre")
       .then(({ data }) => setProductos((data as Producto[]) ?? []));
+    leerMaxPedidosDia().then(setMaxDia);
+    supabase.from("pedidos").select("cliente_nombre, cliente_telefono, created_at").order("created_at", { ascending: false }).limit(3000)
+      .then(({ data }) => {
+        const vistos = new Map<string, ClienteAnterior>();
+        for (const r of (data as { cliente_nombre: string; cliente_telefono: string | null; created_at: string }[]) ?? []) {
+          if (!r.cliente_nombre?.trim()) continue;
+          const k = claveCliente(r);
+          if (!vistos.has(k)) vistos.set(k, { nombre: r.cliente_nombre.trim(), telefono: r.cliente_telefono, ultimo: r.created_at });
+        }
+        setClientes(Array.from(vistos.values()));
+      });
   }, []);
+
+  useEffect(() => {
+    if (!fecha) return;
+    let vigente = true;
+    let consulta = supabase.from("pedidos").select("id, cliente_nombre").eq("fecha_entrega", fecha).eq("cancelado", false).order("hora_entrega", { nullsFirst: false });
+    if (inicial?.id) consulta = consulta.neq("id", inicial.id);
+    consulta.then(({ data }) => { if (vigente) setDelDia({ fecha, lista: (data as PedidoDelDia[]) ?? [] }); });
+    return () => { vigente = false; };
+  }, [fecha, inicial?.id]);
+
+  const sugerencias = useMemo(() => {
+    const q = normalizarNombre(nombre);
+    if (q.length < 2) return [];
+    const digitos = nombre.replace(/\D/g, "");
+    return clientes
+      .filter((c) => normalizarNombre(c.nombre).includes(q) || (digitos.length >= 3 && normalizarTelefono(c.telefono).includes(digitos)))
+      .filter((c) => !(normalizarNombre(c.nombre) === q && normalizarTelefono(c.telefono) === normalizarTelefono(telefono)))
+      .slice(0, 5);
+  }, [clientes, nombre, telefono]);
+  const verSugerencias = sugerir && sugerencias.length > 0;
+
+  function elegirCliente(c: ClienteAnterior) {
+    setNombre(c.nombre);
+    setTelefono(c.telefono ?? "");
+    setSugerir(false);
+  }
+
+  function teclaNombre(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!verSugerencias) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setMarcada((m) => (m + 1) % sugerencias.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setMarcada((m) => (m - 1 + sugerencias.length) % sugerencias.length); }
+    else if (e.key === "Enter") { e.preventDefault(); elegirCliente(sugerencias[Math.min(marcada, sugerencias.length - 1)]); }
+    else if (e.key === "Escape") setSugerir(false);
+  }
+
+  const pedidosDia = fecha && delDia?.fecha === fecha ? delDia.lista : [];
+  const lleno = maxDia !== null && pedidosDia.length >= maxDia;
 
   const porCategoria = useMemo(() => {
     const m = new Map<string, Producto[]>();
@@ -126,10 +188,28 @@ export default function FormPedido({ inicial }: { inicial?: Pedido }) {
         <section className="tarjeta">
           <div className="tarjeta-cab"><h2>Cliente</h2></div>
           <div className="tarjeta-cuerpo rejilla-form">
-            <label className="campo">
-              Nombre *
-              <input type="text" autoComplete="off" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
-            </label>
+            <div className="campo">
+              <label htmlFor="cliente-nombre">Nombre *</label>
+              <div className="autocompletar">
+                <input id="cliente-nombre" type="text" autoComplete="off" required value={nombre}
+                  role="combobox" aria-autocomplete="list" aria-expanded={verSugerencias} aria-controls="clientes-sugeridos"
+                  aria-activedescendant={verSugerencias ? `cliente-sug-${Math.min(marcada, sugerencias.length - 1)}` : undefined}
+                  onChange={(e) => { setNombre(e.target.value); setSugerir(true); setMarcada(0); }}
+                  onKeyDown={teclaNombre}
+                  onBlur={() => setSugerir(false)} />
+                {verSugerencias && (
+                  <ul id="clientes-sugeridos" className="sugerencias" role="listbox" aria-label="Clientes anteriores">
+                    {sugerencias.map((c, k) => (
+                      <li key={`${c.nombre}-${c.telefono ?? ""}`} id={`cliente-sug-${k}`} role="option" aria-selected={k === marcada}
+                        onMouseDown={(e) => { e.preventDefault(); elegirCliente(c); }} onMouseEnter={() => setMarcada(k)}>
+                        <span>{c.nombre}</span>
+                        <span className="suave num">{c.telefono ? telefonoBonito(c.telefono) : "Sin teléfono"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
             <label className="campo">
               Teléfono <small>Celular para WhatsApp</small>
               <input type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="9xx xxx xxx" />
@@ -148,6 +228,21 @@ export default function FormPedido({ inicial }: { inicial?: Pedido }) {
               Hora <small>Opcional</small>
               <input type="time" value={horaV} onChange={(e) => setHora(e.target.value)} />
             </label>
+            {pedidosDia.length > 0 && (
+              lleno ? (
+                <div className="aviso aviso-naranja ancho-total" role="status">
+                  <Icono nombre="alerta" tam={18} />
+                  <span>
+                    Ese día ya tienes {pedidosDia.length} pedido{pedidosDia.length === 1 ? "" : "s"}: {pedidosDia.map((x) => x.cliente_nombre).join(", ")}.
+                    {" "}Tu límite cómodo es {maxDia} al día.
+                  </span>
+                </div>
+              ) : (
+                <p className="suave chico ancho-total">
+                  El {fechaLarga(fecha)} tienes {pedidosDia.length} pedido{pedidosDia.length === 1 ? "" : "s"}: {pedidosDia.map((x) => x.cliente_nombre).join(", ")}.
+                </p>
+              )
+            )}
           </div>
         </section>
 

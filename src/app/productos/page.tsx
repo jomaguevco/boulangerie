@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import type { Producto } from "@/lib/tipos";
+import type { Ingrediente, Producto } from "@/lib/tipos";
 import { soles } from "@/lib/fechas";
 import { normalizarNombre } from "@/lib/pedidos";
 import { Cabecera, Chip, Dialogo, Interruptor, MensajeError, Vacio } from "@/components/ui";
 import Icono from "@/components/Icono";
+import DialogoIngredientes from "@/components/Ingredientes";
 
 type Borrador = { id?: number; nombre: string; categoria: string; precio: string; activo: boolean };
 
@@ -19,6 +20,8 @@ export default function Productos() {
   const [editando, setEditando] = useState<Borrador | null>(null);
   const [errorForm, setErrorForm] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [ingredientes, setIngredientes] = useState<Ingrediente[]>([]);
+  const [receta, setReceta] = useState<Producto | null>(null);
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from("productos").select("*").order("categoria").order("nombre");
@@ -26,7 +29,23 @@ export default function Productos() {
     setProductos((data as Producto[]) ?? []);
   }, []);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  const cargarIngredientes = useCallback(async () => {
+    const { data } = await supabase.from("producto_ingredientes").select("*").order("id");
+    setIngredientes((data as Ingrediente[]) ?? []);
+  }, []);
+
+  useEffect(() => { cargar(); cargarIngredientes(); }, [cargar, cargarIngredientes]);
+
+  const porProducto = useMemo(() => {
+    const m = new Map<number, Ingrediente[]>();
+    for (const g of ingredientes) m.set(g.producto_id, [...(m.get(g.producto_id) ?? []), g]);
+    return m;
+  }, [ingredientes]);
+  const conocidos = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const g of ingredientes) if (!m.has(g.nombre.trim().toLowerCase())) m.set(g.nombre.trim().toLowerCase(), g.nombre.trim());
+    return Array.from(m.values()).sort((a, b) => a.localeCompare(b, "es"));
+  }, [ingredientes]);
 
   const categorias = useMemo(() => Array.from(new Set((productos ?? []).map((p) => p.categoria))).sort((a, b) => a.localeCompare(b, "es")), [productos]);
 
@@ -108,6 +127,7 @@ export default function Productos() {
                   <th>Categoría</th>
                   <th className="derecha">Precio</th>
                   <th>Activo</th>
+                  <th>Ingredientes</th>
                   <th><span className="oculto-visual">Acciones</span></th>
                 </tr>
               </thead>
@@ -123,6 +143,15 @@ export default function Productos() {
                         {!p.activo && <Chip tono="gris">Desactivado</Chip>}
                       </span>
                     </td>
+                    <td>
+                      <button className="btn btn-texto btn-chico" style={{ paddingLeft: 0 }} onClick={() => setReceta(p)}
+                        title={(porProducto.get(p.id) ?? []).map((g) => `${g.nombre} ${Number(g.cantidad)} ${g.unidad}`).join(", ") || "Sin ingredientes"}>
+                        <Icono nombre="lista" tam={16} />
+                        {(porProducto.get(p.id)?.length ?? 0) > 0
+                          ? `${porProducto.get(p.id)!.length} ingrediente${porProducto.get(p.id)!.length === 1 ? "" : "s"}`
+                          : "Agregar"}
+                      </button>
+                    </td>
                     <td className="derecha">
                       <button className="btn btn-secundario btn-chico"
                         onClick={() => abrir({ id: p.id, nombre: p.nombre, categoria: p.categoria, precio: String(Number(p.precio)), activo: p.activo })}>
@@ -133,12 +162,22 @@ export default function Productos() {
                 ))}
               </tbody>
               <tfoot>
-                <tr><td colSpan={5}>{lista.length} producto{lista.length === 1 ? "" : "s"}</td></tr>
+                <tr><td colSpan={6}>{lista.length} producto{lista.length === 1 ? "" : "s"}</td></tr>
               </tfoot>
             </table>
           </div>
         )}
       </section>
+
+      {receta && (
+        <DialogoIngredientes
+          producto={receta}
+          ingredientes={porProducto.get(receta.id) ?? []}
+          conocidos={conocidos}
+          onCambio={cargarIngredientes}
+          onCerrar={() => setReceta(null)}
+        />
+      )}
 
       {editando && (
         <Dialogo

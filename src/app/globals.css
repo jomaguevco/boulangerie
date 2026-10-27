@@ -364,3 +364,51 @@ input::placeholder, textarea::placeholder { color: #9A958B; }
 .login-marca .marca-logo { width: 56px; height: 56px; font-size: 32px; }
 .login .tarjeta-cuerpo { display: flex; flex-direction: column; gap: 16px; }
 .login-pie { text-align: center; font-size: 13px; color: var(--gris); }
+
+/* ─── Diálogo ancho ──────────────────────────────────────────────────────── */
+.dialogo.dialogo-ancho { max-width: 680px; }
+
+/* ─── Fotos del diseño ───────────────────────────────────────────────────── */
+.fotos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); padding: 20px; }
+.foto { position: relative; aspect-ratio: 1; border-radius: var(--radio-chico); overflow: hidden; border: 1px solid var(--linea); background: var(--zebra); }
+.foto-abrir {
+  appearance: none; border: 0; padding: 0; margin: 0; width: 100%; height: 100%; cursor: zoom-in; background: none;
+  display: flex; align-items: center; justify-content: center; color: var(--gris); font: inherit; font-size: 13px;
+}
+.foto-abrir img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-abrir:hover img { opacity: 0.9; }
+.foto-borrar {
+  position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; min-height: 0; padding: 0;
+  background: rgba(255, 255, 255, 0.92); border-color: var(--linea); color: var(--alerta);
+}
+.foto-borrar:hover:not(:disabled) { background: var(--alerta-claro); color: var(--alerta); }
+
+.visor {
+  background: var(--blanco); border-radius: var(--radio); box-shadow: var(--sombra-alta);
+  width: 100%; max-width: 960px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden;
+}
+.visor-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
+.visor-imagen { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--charbon); position: relative; }
+.visor-imagen img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; display: block; }
+.visor-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255, 255, 255, 0.92); }
+.visor-nav.izq { left: 12px; }
+.visor-nav.der { right: 12px; }
+
+/* ─── Autocompletar ──────────────────────────────────────────────────────── */
+.autocompletar { position: relative; }
+.sugerencias {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
+  list-style: none; margin: 0; padding: 4px; background: var(--blanco);
+  border: 1px solid var(--pistache-borde); border-radius: var(--radio-chico); box-shadow: var(--sombra-alta);
+}
+.sugerencias li {
+  padding: 8px 10px; border-radius: 6px; cursor: pointer; font-weight: 400; font-size: 15px;
+  display: flex; justify-content: space-between; gap: 12px;
+}
+.sugerencias li[aria-selected="true"], .sugerencias li:hover { background: var(--hover); }
+.sugerencias .suave { font-size: 14px; white-space: nowrap; }
+
+/* ─── Acciones de WhatsApp ───────────────────────────────────────────────── */
+.acciones-wa { display: flex; flex-direction: column; gap: 8px; }
+.acciones-wa .btn { justify-content: flex-start; }
+.titulo-chico { font-size: 13px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: 0.05em; }

@@ -26,6 +26,12 @@ const TRAZOS = {
   orden: <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />,
   arriba: <path d="M7 14l5-5 5 5" />,
   abajo: <path d="M7 10l5 5 5-5" />,
+  siguiente: <path d="M9 5l7 7-7 7" />,
+  foto: <><rect x="3" y="4.5" width="18" height="15" rx="2" /><circle cx="8.5" cy="9.5" r="1.8" /><path d="M21 15.5l-5-5-9 9" /></>,
+  mensaje: <><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z" /><path d="M7.5 10h9M7.5 13.5h6" /></>,
+  ajustes: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+  lista: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>,
+  externo: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
 } as const;
 
 export type NombreIcono = keyof typeof TRAZOS;

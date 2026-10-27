@@ -73,5 +73,44 @@ export function capital(s: string): string {
 }
 
 export function soles(n: number): string {
-  return "S/ " + Number(n || 0).toFixed(2);
+  return "S/ " + Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** "26/10/2026" */
+export function fechaNumerica(fecha: string): string {
+  const [a, m, d] = fecha.slice(0, 10).split("-");
+  return `${d}/${m}/${a}`;
+}
+
+/** "Lun 26 oct" */
+export function fechaTabla(fecha: string): string {
+  const p = partes(fecha);
+  return `${capital(p.dia.slice(0, 3))} ${p.num} ${p.mes.slice(0, 3)}`;
+}
+
+/** Lunes de la semana de esa fecha (YYYY-MM-DD) */
+export function inicioSemana(fecha: string): string {
+  const d = new Date(fecha + "T12:00:00Z").getUTCDay(); // 0 = domingo
+  return sumarDias(fecha, d === 0 ? -6 : 1 - d);
+}
+
+/** "YYYY-MM" sumando meses */
+export function sumarMeses(mes: string, n: number): string {
+  const [a, m] = mes.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+/** "octubre 2026" o "oct" (corto) */
+export function nombreMes(mes: string, corto = false): string {
+  const [a, m] = mes.split("-").map(Number);
+  return corto ? MESES[m - 1].slice(0, 3) : `${MESES[m - 1]} ${a}`;
+}
+
+/** Fecha y hora de un timestamp, en hora de Lima: "26/10/2026 5:30 p. m." */
+export function momento(ts: string): string {
+  const d = new Date(ts);
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(d);
+  const h = new Intl.DateTimeFormat("en-GB", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+  return `${fechaNumerica(f)} ${hora(h)}`;
 }

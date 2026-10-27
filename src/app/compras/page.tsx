@@ -4,15 +4,24 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import type { Compra } from "@/lib/tipos";
+import { momento } from "@/lib/fechas";
+import { Cabecera, Chip, Confirmar, MensajeError, Vacio } from "@/components/ui";
+import Icono from "@/components/Icono";
 
 type CompraConPedido = Compra & { pedidos: { cliente_nombre: string } | null };
+type Filtro = "pendientes" | "comprados" | "todos";
 
 export default function Compras() {
   const [lista, setLista] = useState<CompraConPedido[] | null>(null);
+  const [error, setError] = useState("");
   const [texto, setTexto] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("pendientes");
+  const [limpiar, setLimpiar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
 
   const cargar = useCallback(async () => {
-    const { data } = await supabase.from("compras").select("*, pedidos(cliente_nombre)").order("comprado").order("created_at");
+    const { data, error } = await supabase.from("compras").select("*, pedidos(cliente_nombre)").order("comprado").order("created_at", { ascending: false });
+    if (error) setError(error.message);
     setLista((data as CompraConPedido[]) ?? []);
   }, []);
 
@@ -21,76 +30,109 @@ export default function Compras() {
   async function agregar(e: React.FormEvent) {
     e.preventDefault();
     if (!texto.trim()) return;
-    await supabase.from("compras").insert({ texto: texto.trim() });
+    const { error } = await supabase.from("compras").insert({ texto: texto.trim() });
+    if (error) return setError(error.message);
     setTexto("");
     cargar();
   }
 
   async function marcar(c: Compra) {
     setLista((l) => l?.map((x) => (x.id === c.id ? { ...x, comprado: !c.comprado } : x)) ?? null);
-    await supabase.from("compras").update({ comprado: !c.comprado }).eq("id", c.id);
+    const { error } = await supabase.from("compras").update({ comprado: !c.comprado }).eq("id", c.id);
+    if (error) { setError(error.message); cargar(); }
   }
 
-  async function limpiar() {
-    await supabase.from("compras").delete().eq("comprado", true);
+  async function borrar(c: Compra) {
+    setLista((l) => l?.filter((x) => x.id !== c.id) ?? null);
+    const { error } = await supabase.from("compras").delete().eq("id", c.id);
+    if (error) { setError(error.message); cargar(); }
+  }
+
+  async function borrarComprados() {
+    setOcupado(true);
+    const { error } = await supabase.from("compras").delete().eq("comprado", true);
+    setOcupado(false);
+    setLimpiar(false);
+    if (error) setError(error.message);
     cargar();
   }
 
-  const faltan = lista?.filter((c) => !c.comprado) ?? [];
-  const listos = lista?.filter((c) => c.comprado) ?? [];
+  const pendientes = lista?.filter((c) => !c.comprado).length ?? 0;
+  const comprados = lista?.filter((c) => c.comprado).length ?? 0;
+  const visibles = (lista ?? []).filter((c) => filtro === "todos" || (filtro === "pendientes" ? !c.comprado : c.comprado));
 
   return (
     <>
-      <div>
-        <h1>Lista de compras</h1>
-        <p className="italica" style={{ fontSize: 22, color: "var(--pistache)", margin: "6px 0 0" }}>Lo que falta comprar para los pedidos</p>
-      </div>
+      <Cabecera titulo="Compras" descripcion="Lista de insumos por comprar. Es la misma lista que se usa en la app del celular.">
+        <button className="btn btn-secundario" disabled={comprados === 0} onClick={() => setLimpiar(true)}>
+          <Icono nombre="basura" tam={18} /> Borrar comprados ({comprados})
+        </button>
+      </Cabecera>
 
-      <form onSubmit={agregar} className="fila" style={{ alignItems: "stretch" }}>
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ej.: 2 kg de azúcar" aria-label="Qué hay que comprar" />
-        <button className="btn btn-accion" style={{ flexShrink: 0 }}>Anotar</button>
-      </form>
+      {error && <MensajeError>{error}</MensajeError>}
 
-      {!lista ? (
-        <div className="cargando">Cargando…</div>
-      ) : (
-        <>
-          {faltan.length === 0 ? (
-            <div className="tarjeta vacio"><span className="italica">¡Todo comprado!</span>No falta nada.</div>
-          ) : (
-            <ul className="tarjeta" style={{ listStyle: "none", margin: 0, padding: 8 }}>
-              {faltan.map((c) => <Item key={c.id} c={c} marcar={marcar} />)}
-            </ul>
-          )}
-          {listos.length > 0 && (
-            <section className="columna">
-              <h3>Ya comprado</h3>
-              <ul className="tarjeta" style={{ listStyle: "none", margin: 0, padding: 8, boxShadow: "none" }}>
-                {listos.map((c) => <Item key={c.id} c={c} marcar={marcar} />)}
-              </ul>
-              <button className="btn btn-blanco" style={{ alignSelf: "flex-start" }} onClick={limpiar}>Borrar lo ya comprado</button>
-            </section>
-          )}
-        </>
+      <section className="tarjeta">
+        <form onSubmit={agregar} className="filtros">
+          <label className="campo ancho">
+            Agregar a la lista
+            <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ej.: 2 kg de azúcar" />
+          </label>
+          <button className="btn btn-primario" disabled={!texto.trim()}><Icono nombre="mas" tam={18} /> Agregar</button>
+          <div className="segmentos" role="group" aria-label="Mostrar" style={{ marginLeft: "auto" }}>
+            <button type="button" aria-pressed={filtro === "pendientes"} onClick={() => setFiltro("pendientes")}>Pendientes ({pendientes})</button>
+            <button type="button" aria-pressed={filtro === "comprados"} onClick={() => setFiltro("comprados")}>Comprados ({comprados})</button>
+            <button type="button" aria-pressed={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</button>
+          </div>
+        </form>
+
+        {!lista ? (
+          <div className="cargando">Cargando…</div>
+        ) : visibles.length === 0 ? (
+          <Vacio titulo={filtro === "pendientes" ? "No falta comprar nada" : "No hay elementos"} />
+        ) : (
+          <div className="tabla-env">
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th style={{ width: 48 }}><span className="oculto-visual">Comprado</span></th>
+                  <th>Artículo</th>
+                  <th>Pedido</th>
+                  <th>Agregado</th>
+                  <th>Estado</th>
+                  <th><span className="oculto-visual">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((c) => (
+                  <tr key={c.id} className={c.comprado ? "tenue" : undefined}>
+                    <td>
+                      <input type="checkbox" checked={c.comprado} onChange={() => marcar(c)} aria-label={`Marcar «${c.texto}» como ${c.comprado ? "pendiente" : "comprado"}`} />
+                    </td>
+                    <td style={{ textDecoration: c.comprado ? "line-through" : undefined }}>{c.texto}</td>
+                    <td>
+                      {c.pedido_id ? (
+                        <Link href={`/pedidos/${c.pedido_id}`}>#{c.pedido_id}{c.pedidos ? ` · ${c.pedidos.cliente_nombre}` : ""}</Link>
+                      ) : <span className="suave">—</span>}
+                    </td>
+                    <td className="num suave">{momento(c.created_at)}</td>
+                    <td><Chip tono={c.comprado ? "verde" : "naranja"}>{c.comprado ? "Comprado" : "Pendiente"}</Chip></td>
+                    <td className="derecha">
+                      <button className="btn btn-texto btn-icono btn-chico" title="Eliminar" aria-label={`Eliminar «${c.texto}»`} onClick={() => borrar(c)}>
+                        <Icono nombre="basura" tam={18} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {limpiar && (
+        <Confirmar titulo="¿Borrar lo ya comprado?" texto={`Se eliminarán ${comprados} elemento${comprados === 1 ? "" : "s"} marcados como comprados.`}
+          confirmar="Borrar" peligro ocupado={ocupado} onCancelar={() => setLimpiar(false)} onConfirmar={borrarComprados} />
       )}
     </>
-  );
-}
-
-function Item({ c, marcar }: { c: CompraConPedido; marcar: (c: Compra) => void }) {
-  return (
-    <li style={{ borderBottom: "1px solid var(--linea)" }}>
-      <label className="fila" style={{ padding: "14px 10px", cursor: "pointer", gap: 16, minHeight: 64 }}>
-        <input type="checkbox" checked={c.comprado} onChange={() => marcar(c)} style={{ width: 32, height: 32, minHeight: 0, accentColor: "var(--pistache)", flexShrink: 0 }} />
-        <span style={{ flex: 1, fontSize: 20, textDecoration: c.comprado ? "line-through" : undefined, color: c.comprado ? "var(--gris)" : undefined }}>
-          {c.texto}
-          {c.pedidos && c.pedido_id && (
-            <Link href={`/pedido/${c.pedido_id}`} className="suave" style={{ display: "block", fontSize: 15 }} onClick={(e) => e.stopPropagation()}>
-              para el pedido de {c.pedidos.cliente_nombre}
-            </Link>
-          )}
-        </span>
-      </label>
-    </li>
   );
 }

@@ -1,26 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { Atkinson_Hyperlegible } from "next/font/google";
 import Shell from "@/components/Shell";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
+const atkinson = Atkinson_Hyperlegible({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "700"],
   style: ["normal", "italic"],
-  variable: "--font-cormorant",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-dmsans",
+  variable: "--font-atkinson",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Boulangerie",
-  description: "Pedidos de la pastelería, fáciles y sin olvidos",
-  appleWebApp: { capable: true, title: "Boulangerie", statusBarStyle: "default" },
+  title: "Boulangerie · Administración",
+  description: "Panel de administración de pedidos de la pastelería",
   icons: { icon: "/icono-192.png", apple: "/icono-180.png" },
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -31,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`${cormorant.variable} ${dmSans.variable}`}>
+    <html lang="es" className={atkinson.variable}>
       <body>
         <Shell>{children}</Shell>
       </body>

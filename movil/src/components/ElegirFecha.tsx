@@ -18,8 +18,10 @@ function aISO(d: Date) {
 }
 
 /** Botones grandes para el día y la hora, y la fecha escrita completa para confirmar. */
-export default function ElegirFecha({ fecha, setFecha, horaV, setHora }: {
+export default function ElegirFecha({ fecha, setFecha, horaV, setHora, avisoDia }: {
   fecha: string; setFecha: (f: string) => void; horaV: string; setHora: (h: string) => void;
+  /** Aviso que se muestra justo debajo de la fecha (por ejemplo, si el día ya está cargado). */
+  avisoDia?: React.ReactNode;
 }) {
   const [calendario, setCalendario] = useState(false);
   const [reloj, setReloj] = useState(false);
@@ -58,6 +60,7 @@ export default function ElegirFecha({ fecha, setFecha, horaV, setHora }: {
           <Texto color="#2F4A28">{faltan(fecha)}</Texto>
         </Aviso>
       )}
+      {!!fecha && avisoDia}
 
       <View style={{ gap: 8 }}>
         <Texto negrita tam={16}>¿A qué hora lo recogen? <Texto suave tam={14}>(si sabes)</Texto></Texto>

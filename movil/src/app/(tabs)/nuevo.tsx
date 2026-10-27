@@ -8,8 +8,8 @@ export default function Nuevo() {
   const [clave, setClave] = useState(0);
   useFocusEffect(useCallback(() => { setClave((k) => k + 1); }, []));
   return (
-    <Pantalla titulo="Nuevo pedido" subtitulo="Llena los 5 pasos y toca «Confirmar pedido»">
-      <FormPedido key={clave} />
+    <Pantalla key={clave} titulo="Nuevo pedido" subtitulo="Llena los 5 pasos y toca «Confirmar pedido»">
+      <FormPedido alGuardar={() => setClave((k) => k + 1)} />
     </Pantalla>
   );
 }

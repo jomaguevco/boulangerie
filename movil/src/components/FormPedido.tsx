@@ -33,8 +33,10 @@ function Seccion({ n, titulo, children }: { n: number; titulo: string; children:
 
 type Clienta = { nombre: string; telefono: string | null };
 
-export default function FormPedido({ inicial, audioInicial, textoInicial, fotosIniciales }: {
+export default function FormPedido({ inicial, audioInicial, textoInicial, fotosIniciales, alGuardar }: {
   inicial?: Pedido; audioInicial?: AudioLocal | null; textoInicial?: string; fotosIniciales?: FotoLocal[];
+  /** Se llama después de guardar (para dejar el formulario en blanco). */
+  alGuardar?: () => void;
 }) {
   const editando = !!inicial;
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -164,6 +166,7 @@ export default function FormPedido({ inicial, audioInicial, textoInicial, fotosI
       for (const f of fotos) await subirFoto(id!, f.uri, f.tipo);
       sincronizarAvisos();
       setConfirmar(false);
+      alGuardar?.();
       if (editando) router.back();
       else {
         // Así, al tocar «Atrás» desde el pedido se vuelve a «Hoy» en vez de cerrar la app.
@@ -259,15 +262,14 @@ export default function FormPedido({ inicial, audioInicial, textoInicial, fotosI
       </Seccion>
 
       <Seccion n={3} titulo="¿Para cuándo?">
-        <ElegirFecha fecha={fecha} setFecha={setFecha} horaV={horaV} setHora={setHora} />
-        {delDia.length > 0 && (
+        <ElegirFecha fecha={fecha} setFecha={setFecha} horaV={horaV} setHora={setHora} avisoDia={delDia.length > 0 && (
           <Aviso tono={delDia.length >= maxDia ? "rojo" : "naranja"} icono={delDia.length >= maxDia ? "warning-outline" : "information-circle-outline"}>
             <Texto negrita color={delDia.length >= maxDia ? C.alerta : C.accionOscuro}>
               {delDia.length >= maxDia ? `¡Ese día ya está lleno! Tienes ${delDia.length} pedidos.` : `Ese día ya tienes ${delDia.length} pedido${delDia.length === 1 ? "" : "s"}.`}
             </Texto>
             <Texto color={delDia.length >= maxDia ? C.alerta : C.accionOscuro}>{delDia.map((d) => d.cliente_nombre).join(", ")}</Texto>
           </Aviso>
-        )}
+        )} />
       </Seccion>
 
       <Seccion n={4} titulo="Detalles">

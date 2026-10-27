@@ -100,7 +100,7 @@ export function FotosPedido({ pedidoId }: { pedidoId: number }) {
         {fotos.map((f) => <Miniatura key={f.id} uri={f.url} onPress={() => setAbierta(f)} />)}
       </View>
       <Fila style={{ flexWrap: "nowrap" }}>
-        <Boton style={{ flex: 1 }} variante="suave" icono="camera-outline" texto="Tomar foto" cargando={subiendo} onPress={() => agregar(camara)} />
+        <Boton style={{ flex: 1 }} variante="suave" icono="camera-outline" texto="Cámara" cargando={subiendo} onPress={() => agregar(camara)} />
         <Boton style={{ flex: 1 }} variante="blanco" icono="images-outline" texto="Galería" deshabilitado={subiendo} onPress={() => agregar(galeria)} />
       </Fila>
       {sinPermiso && <AvisoPermiso />}
@@ -140,7 +140,7 @@ export function FotosLocales({ fotos, setFotos }: { fotos: FotoLocal[]; setFotos
         </View>
       )}
       <Fila style={{ flexWrap: "nowrap" }}>
-        <Boton style={{ flex: 1 }} variante="suave" icono="camera-outline" texto="Tomar foto" onPress={() => agregar(camara)} />
+        <Boton style={{ flex: 1 }} variante="suave" icono="camera-outline" texto="Cámara" onPress={() => agregar(camara)} />
         <Boton style={{ flex: 1 }} variante="blanco" icono="images-outline" texto="Galería" onPress={() => agregar(galeria)} />
       </Fila>
       {sinPermiso && <AvisoPermiso />}

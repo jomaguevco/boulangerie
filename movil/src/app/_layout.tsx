@@ -7,6 +7,7 @@ import * as Notifications from "expo-notifications";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from "@expo-google-fonts/atkinson-hyperlegible";
 import { ShareIntentProvider, useShareIntentContext } from "expo-share-intent";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { prepararAvisos, sincronizarAvisos } from "@/lib/avisos";
@@ -75,10 +76,12 @@ export default function RootLayout() {
   const [fuentes] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
   return (
     <SafeAreaProvider>
-      <ShareIntentProvider options={{ resetOnBackground: true }}>
-        <StatusBar style="dark" />
-        {fuentes ? <App /> : null}
-      </ShareIntentProvider>
+      <KeyboardProvider>
+        <ShareIntentProvider options={{ resetOnBackground: true }}>
+          <StatusBar style="dark" />
+          {fuentes ? <App /> : null}
+        </ShareIntentProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

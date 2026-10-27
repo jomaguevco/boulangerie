@@ -1,9 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { C, ESPACIO, F, R, T } from "@/lib/tema";
 
 export type Icono = ComponentProps<typeof Ionicons>["name"];
@@ -104,7 +105,7 @@ export function Pantalla({ titulo, subtitulo, children, volver, derecha, recarga
 }) {
   const cuerpo = <View style={{ padding: ESPACIO, gap: 18, paddingBottom: 40 }}>{children}</View>;
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.fondo }}>
+    <View style={{ flex: 1, backgroundColor: C.fondo }}>
       {(titulo || volver) && (
         <View style={est.encabezado}>
           {volver && (
@@ -121,14 +122,15 @@ export function Pantalla({ titulo, subtitulo, children, volver, derecha, recarga
         </View>
       )}
       {sinScroll ? cuerpo : (
-        <ScrollView
+        <KeyboardAwareScrollView
+          bottomOffset={32}
           keyboardShouldPersistTaps="handled"
           refreshControl={alRecargar ? <RefreshControl refreshing={!!recargando} onRefresh={alRecargar} colors={[C.verde]} /> : undefined}
         >
           {cuerpo}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -223,11 +225,11 @@ export function Cargando({ texto = "Cargando…" }: { texto?: string }) {
 export function Dialogo({ visible, onCerrar, children }: { visible: boolean; onCerrar: () => void; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={est.velo}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: ESPACIO }} keyboardShouldPersistTaps="handled">
+      <View style={est.velo}>
+        <KeyboardAwareScrollView bottomOffset={32} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: ESPACIO, paddingTop: 48 }} keyboardShouldPersistTaps="handled">
           <View style={est.dialogo}>{children}</View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
     </Modal>
   );
 }

@@ -10,6 +10,7 @@ import { subirAudio } from "@/lib/audios";
 import { sincronizarAvisos } from "@/lib/avisos";
 import { C, R, T } from "@/lib/tema";
 import ElegirFecha from "./ElegirFecha";
+import GrabarAudio from "./GrabarAudio";
 import { Aviso, Boton, Campo, Dialogo, Etiqueta, Fila, Opciones, Separador, Tarjeta, Texto, Titulo } from "./ui";
 
 export type AudioLocal = { uri: string; nombre: string | null; tipo: string | null };
@@ -125,7 +126,12 @@ export default function FormPedido({ inicial, audioInicial, textoInicial }: {
       for (const a of audios) await subirAudio(id!, a.uri, a.nombre, a.tipo);
       sincronizarAvisos();
       setConfirmar(false);
-      router.replace({ pathname: "/pedido/[id]", params: { id: String(id), nuevo: editando ? "" : "1" } });
+      if (editando) router.back();
+      else {
+        // Así, al tocar «Atrás» desde el pedido se vuelve a «Hoy» en vez de cerrar la app.
+        router.dismissTo("/");
+        router.push({ pathname: "/pedido/[id]", params: { id: String(id), nuevo: "1" } });
+      }
     } catch (e) {
       setError("No se pudo guardar. Revisa tu internet e inténtalo otra vez.\n(" + (e as Error).message + ")");
       setGuardando(false);
@@ -214,7 +220,8 @@ export default function FormPedido({ inicial, audioInicial, textoInicial }: {
               <Boton chico variante="blanco" texto="Quitar" onPress={() => setAudios((x) => x.filter((_, j) => j !== k))} />
             </Fila>
           ))}
-          <Boton variante="suave" icono="mic-outline" texto="Adjuntar audio" onPress={elegirAudio} />
+          <GrabarAudio onListo={(a) => setAudios((x) => [...x, a])} />
+          <Boton variante="blanco" icono="folder-open-outline" texto="Elegir un audio guardado" onPress={elegirAudio} />
         </View>
       </Seccion>
 

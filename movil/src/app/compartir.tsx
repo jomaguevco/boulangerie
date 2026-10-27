@@ -39,7 +39,8 @@ export default function Compartir() {
     try {
       if (audio) await subirAudio(p.id, audio.uri, audio.nombre, audio.tipo);
       if (texto) await supabase.from("pedidos").update({ notas: [p.notas, texto].filter(Boolean).join("\n") }).eq("id", p.id);
-      router.replace(`/pedido/${p.id}`);
+      router.dismissTo("/");
+      router.push(`/pedido/${p.id}`);
     } catch (e) {
       setError("No se pudo guardar. Revisa tu internet. (" + (e as Error).message + ")");
       setGuardando(false);

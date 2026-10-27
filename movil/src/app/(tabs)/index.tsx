@@ -62,7 +62,7 @@ export default function Hoy() {
         <Logo tam={52} />
         <View style={{ flex: 1 }}>
           <Etiqueta>{saludo()}</Etiqueta>
-          <Titulo tam={T.grande}>Hoy es {capital(fechaLarga(h))}</Titulo>
+          <Titulo tam={T.grande}>Hoy es {fechaLarga(h)}</Titulo>
         </View>
       </Fila>
 

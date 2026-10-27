@@ -14,6 +14,7 @@ import { C, T } from "@/lib/tema";
 import { avisarRelojes, mmss } from "@/components/Relojes";
 import { ChipCuando, queLleva } from "@/components/TarjetaPedido";
 import ElegirFecha from "@/components/ElegirFecha";
+import GrabarAudio, { type AudioGrabado } from "@/components/GrabarAudio";
 import {
   Aviso, Boton, Campo, Cargando, Dialogo, Etiqueta, Fila, Opciones, Panel, Pantalla, Separador, Tarjeta, Texto, Titulo,
 } from "@/components/ui";
@@ -140,6 +141,16 @@ export default function DetallePedido() {
     }
   }
 
+  async function guardarGrabacion(a: AudioGrabado) {
+    setSubiendo(true);
+    try {
+      await subirAudio(p!.id, a.uri, a.nombre, a.tipo);
+    } finally {
+      setSubiendo(false);
+      cargar();
+    }
+  }
+
   return (
     <Pantalla titulo={`Pedido #${p.id}`} volver={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
       {nuevo === "1" && <Aviso tono="verde" icono="checkmark-circle">¡Pedido guardado! Te avisaré antes de la fecha.</Aviso>}
@@ -217,9 +228,9 @@ export default function DetallePedido() {
                     onCambio={setMinutos}
                   />
                   <Fila style={{ flexWrap: "nowrap" }}>
-                    <Boton style={{ flex: 1 }} variante="blanco" icono="remove" texto="1 min" onPress={() => setMinutos((m) => Math.max(1, m - 1))} />
-                    <Texto negrita tam={T.grande} style={{ minWidth: 70, textAlign: "center" }}>{minutos}</Texto>
-                    <Boton style={{ flex: 1 }} variante="blanco" icono="add" texto="1 min" onPress={() => setMinutos((m) => m + 1)} />
+                    <Boton style={{ flex: 1 }} variante="blanco" icono="remove" texto="1" onPress={() => setMinutos((m) => Math.max(1, m - 1))} />
+                    <Texto negrita tam={T.grande} style={{ minWidth: 90, textAlign: "center" }}>{minutos} min</Texto>
+                    <Boton style={{ flex: 1 }} variante="blanco" icono="add" texto="1" onPress={() => setMinutos((m) => m + 1)} />
                   </Fila>
                   <Boton grande icono="timer-outline" texto={`Poner reloj de ${minutos} min`}
                     onPress={() => ponerReloj(minutos, p.paso === 3 ? "Sacar del horno" : "Ya se enfrió")} />
@@ -278,7 +289,8 @@ export default function DetallePedido() {
         <Etiqueta>Audios</Etiqueta>
         {audios.length === 0 && <Texto suave>Sin audios.</Texto>}
         {audios.map((a) => <Reproductor key={a.id} a={a} />)}
-        <Boton variante="suave" icono="mic-outline" texto={subiendo ? "Subiendo…" : "Adjuntar audio"} cargando={subiendo} onPress={adjuntar} />
+        <GrabarAudio cargando={subiendo} onListo={guardarGrabacion} />
+        <Boton variante="blanco" icono="folder-open-outline" texto="Elegir un audio guardado" onPress={adjuntar} deshabilitado={subiendo} />
       </Tarjeta>
 
       {/* Pago */}
@@ -317,7 +329,7 @@ export default function DetallePedido() {
 
       <Dialogo visible={cambiarFecha} onCerrar={() => setCambiarFecha(false)}>
         <Titulo>Cambiar fecha</Titulo>
-        <Texto suave>Ahora es el {fechaLarga(p.fecha_entrega)}{p.hora_entrega ? ` a las ${hora(p.hora_entrega)}` : ""}.</Texto>
+        <Texto suave>Ahora es el {fechaLarga(p.fecha_entrega)}{p.hora_entrega ? ` a las ${hora(p.hora_entrega)}` : ""}</Texto>
         <ElegirFecha fecha={nuevaFecha} setFecha={setNuevaFecha} horaV={nuevaHora} setHora={setNuevaHora} />
         <Boton grande icono="checkmark" texto="Guardar nueva fecha" deshabilitado={!nuevaFecha}
           onPress={async () => { setCambiarFecha(false); await actualizar({ fecha_entrega: nuevaFecha, hora_entrega: nuevaHora || null }); }} />

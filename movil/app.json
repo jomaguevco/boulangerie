@@ -3,7 +3,7 @@
     "name": "Boulangerie",
     "slug": "boulangerie",
     "scheme": "boulangerie",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.boulangerie.pedidos",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#DCE8D5",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -40,7 +40,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-audio",
+      ["expo-audio", { "microphonePermission": "Boulangerie usa el micrófono para grabar notas de voz de los pedidos.", "recordAudioAndroid": true }],
       "expo-font",
       [
         "expo-splash-screen",

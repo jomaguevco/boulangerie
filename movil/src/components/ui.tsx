@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import {
-  ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -104,7 +104,7 @@ export function Pantalla({ titulo, subtitulo, children, volver, derecha, recarga
 }) {
   const cuerpo = <View style={{ padding: ESPACIO, gap: 18, paddingBottom: 40 }}>{children}</View>;
   return (
-    <View style={{ flex: 1, backgroundColor: C.fondo }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.fondo }}>
       {(titulo || volver) && (
         <View style={est.encabezado}>
           {volver && (
@@ -128,7 +128,7 @@ export function Pantalla({ titulo, subtitulo, children, volver, derecha, recarga
           {cuerpo}
         </ScrollView>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -223,11 +223,11 @@ export function Cargando({ texto = "Cargando…" }: { texto?: string }) {
 export function Dialogo({ visible, onCerrar, children }: { visible: boolean; onCerrar: () => void; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
-      <View style={est.velo}>
+      <KeyboardAvoidingView behavior="padding" style={est.velo}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: ESPACIO }} keyboardShouldPersistTaps="handled">
           <View style={est.dialogo}>{children}</View>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

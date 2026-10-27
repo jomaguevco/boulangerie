@@ -22,8 +22,8 @@ export default function LayoutPestanas() {
         tabBarInactiveTintColor: C.gris,
         tabBarActiveBackgroundColor: C.panel,
         tabBarLabelStyle: { fontFamily: F.negrita, fontSize: 13, marginBottom: 4 },
-        tabBarItemStyle: { borderRadius: 14, margin: 4 },
-        tabBarStyle: { height: 76 + ins.bottom, paddingBottom: ins.bottom, paddingTop: 2, backgroundColor: C.blanco, borderTopColor: C.linea },
+        tabBarItemStyle: { borderRadius: 14, margin: 6, overflow: "hidden" },
+        tabBarStyle: { height: 84 + ins.bottom, paddingBottom: ins.bottom, paddingTop: 4, backgroundColor: C.blanco, borderTopColor: C.linea },
         sceneStyle: { backgroundColor: C.fondo },
       }}
     >
@@ -35,8 +35,8 @@ export default function LayoutPestanas() {
           title: "Nuevo",
           tabBarActiveBackgroundColor: "transparent",
           tabBarIcon: () => (
-            <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: C.accion, alignItems: "center", justifyContent: "center", marginTop: -6 }}>
-              <Ionicons name="add" size={32} color={C.texto} />
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.accion, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="add" size={28} color={C.texto} />
             </View>
           ),
         }}

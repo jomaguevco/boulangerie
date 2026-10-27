@@ -3,7 +3,7 @@
     "name": "Boulangerie",
     "slug": "boulangerie",
     "scheme": "boulangerie",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.boulangerie.pedidos",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#DCE8D5",
         "foregroundImage": "./assets/android-icon-foreground.png",

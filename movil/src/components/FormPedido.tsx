@@ -129,7 +129,7 @@ export default function FormPedido({ inicial, audioInicial, textoInicial }: {
       if (editando) router.back();
       else {
         // Así, al tocar «Atrás» desde el pedido se vuelve a «Hoy» en vez de cerrar la app.
-        router.dismissTo("/");
+        router.navigate("/");
         router.push({ pathname: "/pedido/[id]", params: { id: String(id), nuevo: "1" } });
       }
     } catch (e) {

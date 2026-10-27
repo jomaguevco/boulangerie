@@ -14,16 +14,13 @@ import { C, T } from "@/lib/tema";
 import { avisarRelojes, mmss } from "@/components/Relojes";
 import { ChipCuando, queLleva } from "@/components/TarjetaPedido";
 import ElegirFecha from "@/components/ElegirFecha";
+import { FotosPedido } from "@/components/Fotos";
+import { linkWhatsapp, mensajeConfirmacion, mensajeListo, mensajeSaldo } from "@/lib/mensajes";
 import GrabarAudio, { type AudioGrabado } from "@/components/GrabarAudio";
 import {
   Aviso, Boton, Campo, Cargando, Dialogo, Etiqueta, Fila, Opciones, Panel, Pantalla, Separador, Tarjeta, Texto, Titulo,
 } from "@/components/ui";
 
-function linkWhatsapp(tel: string) {
-  let n = tel.replace(/\D/g, "");
-  if (n.length === 9) n = "51" + n; // celular peruano
-  return `https://wa.me/${n}`;
-}
 
 function Reproductor({ a }: { a: Audio }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -153,7 +150,18 @@ export default function DetallePedido() {
 
   return (
     <Pantalla titulo={`Pedido #${p.id}`} volver={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
-      {nuevo === "1" && <Aviso tono="verde" icono="checkmark-circle">¡Pedido guardado! Te avisaré antes de la fecha.</Aviso>}
+      {nuevo === "1" && (
+        <Aviso tono="verde" icono="checkmark-circle">
+          <Texto negrita color={C.verdeOscuro}>¡Pedido guardado! Te avisaré antes de la fecha.</Texto>
+          {p.cliente_telefono ? (
+            <>
+              <Texto color={C.verdeOscuro}>Mándale la confirmación a la clienta para que revise la fecha:</Texto>
+              <Boton variante="verde" icono="logo-whatsapp" texto="Enviar confirmación"
+                onPress={() => Linking.openURL(linkWhatsapp(p.cliente_telefono!, mensajeConfirmacion(p)))} />
+            </>
+          ) : null}
+        </Aviso>
+      )}
 
       {/* ─── Fecha, bien grande ─── */}
       <Tarjeta acento={dias < 0 && p.paso < ENTREGADO ? C.alerta : C.accion} style={{ gap: 8 }}>
@@ -263,11 +271,25 @@ export default function DetallePedido() {
       <Tarjeta>
         <Etiqueta>Cliente</Etiqueta>
         <Titulo tam={T.titulo}>{p.cliente_nombre}</Titulo>
-        {p.cliente_telefono && (
-          <Fila style={{ flexWrap: "nowrap" }}>
-            <Boton style={{ flex: 1 }} variante="suave" icono="logo-whatsapp" texto="WhatsApp" onPress={() => Linking.openURL(linkWhatsapp(p.cliente_telefono!))} />
-            <Boton style={{ flex: 1 }} variante="blanco" icono="call-outline" texto="Llamar" onPress={() => Linking.openURL(`tel:${p.cliente_telefono}`)} />
-          </Fila>
+        {p.cliente_telefono ? (
+          <>
+            <Fila style={{ flexWrap: "nowrap" }}>
+              <Boton style={{ flex: 1 }} variante="suave" icono="logo-whatsapp" texto="Escribirle" onPress={() => Linking.openURL(linkWhatsapp(p.cliente_telefono!))} />
+              <Boton style={{ flex: 1 }} variante="blanco" icono="call-outline" texto="Llamar" onPress={() => Linking.openURL(`tel:${p.cliente_telefono}`)} />
+            </Fila>
+            <Separador />
+            <Texto negrita tam={16}>Mensajes listos para enviar</Texto>
+            <Boton variante="blanco" icono="checkmark-done-outline" texto="Confirmar el pedido"
+              onPress={() => Linking.openURL(linkWhatsapp(p.cliente_telefono!, mensajeConfirmacion(p)))} />
+            <Boton variante="blanco" icono="gift-outline" texto="Avisar que ya está listo"
+              onPress={() => Linking.openURL(linkWhatsapp(p.cliente_telefono!, mensajeListo(p)))} />
+            {saldo > 0 && (
+              <Boton variante="blanco" icono="cash-outline" texto="Recordarle el saldo"
+                onPress={() => Linking.openURL(linkWhatsapp(p.cliente_telefono!, mensajeSaldo(p)))} />
+            )}
+          </>
+        ) : (
+          <Texto suave>Sin celular. Agrégalo con «Corregir pedido» para enviarle mensajes por WhatsApp.</Texto>
         )}
       </Tarjeta>
 
@@ -282,6 +304,12 @@ export default function DetallePedido() {
           </View>
         )}
         {p.notas && <Texto><Texto negrita>Notas: </Texto>{p.notas}</Texto>}
+      </Tarjeta>
+
+      {/* Fotos del diseño */}
+      <Tarjeta>
+        <Etiqueta>Fotos del diseño</Etiqueta>
+        <FotosPedido pedidoId={p.id} />
       </Tarjeta>
 
       {/* Audios */}

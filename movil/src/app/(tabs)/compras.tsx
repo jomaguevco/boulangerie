@@ -5,7 +5,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import type { Compra } from "@/lib/tipos";
 import { C, T } from "@/lib/tema";
-import { Boton, Campo, Cargando, Pantalla, Tarjeta, Texto, Titulo, Vacio } from "@/components/ui";
+import { cantidadLegible, ingredientesDeLaSemana, type Necesario } from "@/lib/ingredientes";
+import { Aviso, Boton, Campo, Cargando, Etiqueta, Pantalla, Separador, Tarjeta, Texto, Titulo, Vacio } from "@/components/ui";
 
 type CompraConPedido = Compra & { pedidos: { cliente_nombre: string } | null };
 
@@ -36,11 +37,24 @@ function Item({ c, marcar }: { c: CompraConPedido; marcar: (c: Compra) => void }
 export default function Compras() {
   const [lista, setLista] = useState<CompraConPedido[] | null>(null);
   const [texto, setTexto] = useState("");
+  const [necesarios, setNecesarios] = useState<{ lista: Necesario[]; sinReceta: string[] } | null>(null);
+  const [agregados, setAgregados] = useState(0);
 
   const cargar = useCallback(async () => {
     const { data } = await supabase.from("compras").select("*, pedidos(cliente_nombre)").order("comprado").order("created_at");
     setLista((data as CompraConPedido[]) ?? []);
+    setNecesarios(await ingredientesDeLaSemana());
   }, []);
+
+  const textoDe = (n: Necesario) => `${n.nombre}: ${cantidadLegible(n.cantidad, n.unidad)}`;
+
+  async function agregarTodo() {
+    const pendientes = new Set((lista ?? []).filter((c) => !c.comprado).map((c) => c.texto));
+    const nuevos = (necesarios?.lista ?? []).map(textoDe).filter((t) => !pendientes.has(t));
+    if (nuevos.length) await supabase.from("compras").insert(nuevos.map((t) => ({ texto: t })));
+    setAgregados(nuevos.length || -1);
+    cargar();
+  }
   useFocusEffect(useCallback(() => { cargar(); }, [cargar]));
 
   async function agregar() {
@@ -69,6 +83,38 @@ export default function Compras() {
         <Campo etiqueta="¿Qué hay que comprar?" value={texto} onChangeText={setTexto} placeholder="Ej.: 2 kg de azúcar" onSubmitEditing={agregar} returnKeyType="done" />
         <Boton icono="add" texto="Anotar" onPress={agregar} />
       </Tarjeta>
+
+      {necesarios && (necesarios.lista.length > 0 || necesarios.sinReceta.length > 0) && (
+        <Tarjeta acento={C.verde}>
+          <Etiqueta>Para los pedidos de esta semana</Etiqueta>
+          <Titulo tam={T.titulo}>Vas a necesitar</Titulo>
+          {necesarios.lista.map((n) => (
+            <View key={n.nombre + n.unidad} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.linea }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}>
+                <Texto tam={T.medio} style={{ flex: 1 }}>{n.nombre}</Texto>
+                <Texto negrita tam={T.medio} color={C.verde}>{cantidadLegible(n.cantidad, n.unidad)}</Texto>
+              </View>
+              <Texto suave tam={14}>para {n.clientas.join(", ")}</Texto>
+            </View>
+          ))}
+          {necesarios.lista.length > 0 && (
+            <Boton variante="verde" icono="cart-outline" texto="Agregar todo a la lista" onPress={agregarTodo} />
+          )}
+          {agregados !== 0 && (
+            <Aviso tono="verde" icono="checkmark-circle-outline">
+              {agregados > 0 ? `Listo: agregué ${agregados} cosa${agregados === 1 ? "" : "s"} a la lista.` : "Ya estaba todo en la lista."}
+            </Aviso>
+          )}
+          {necesarios.sinReceta.length > 0 && (
+            <>
+              <Separador />
+              <Texto suave tam={15}>
+                Sin ingredientes anotados: {necesarios.sinReceta.join(", ")}. Agrégalos en «Más → Productos y precios» para que se sumen solos.
+              </Texto>
+            </>
+          )}
+        </Tarjeta>
+      )}
 
       {!lista ? <Cargando /> : (
         <>

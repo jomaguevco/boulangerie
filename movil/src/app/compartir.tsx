@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { router } from "expo-router";
 import { useShareIntentContext } from "expo-share-intent";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import type { Pedido } from "@/lib/tipos";
 import { subirAudio } from "@/lib/audios";
+import { subirFoto } from "@/lib/fotos";
+import type { FotoLocal } from "@/components/Fotos";
 import { ENTREGADO } from "@/lib/pasos";
 import { cuando } from "@/lib/fechas";
 import { C, T } from "@/lib/tema";
@@ -16,10 +18,13 @@ import { Aviso, Boton, Fila, Pantalla, Tarjeta, Texto, Titulo, Vacio } from "@/c
 export default function Compartir() {
   const { shareIntent, resetShareIntent } = useShareIntentContext();
   // Se copia al entrar: el contexto se limpia cuando la app pasa a segundo plano.
-  const [audio] = useState<AudioLocal | null>(() => {
-    const f = shareIntent.files?.[0];
-    return f ? { uri: f.path, nombre: f.fileName, tipo: f.mimeType } : null;
-  });
+  const [audios] = useState<AudioLocal[]>(() =>
+    (shareIntent.files ?? []).filter((f) => !f.mimeType?.startsWith("image/"))
+      .map((f) => ({ uri: f.path, nombre: f.fileName, tipo: f.mimeType })));
+  const [fotos] = useState<FotoLocal[]>(() =>
+    (shareIntent.files ?? []).filter((f) => f.mimeType?.startsWith("image/"))
+      .map((f) => ({ uri: f.path, tipo: f.mimeType })));
+  const audio = audios[0] ?? null;
   const [texto] = useState(() => shareIntent.text ?? "");
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [nuevo, setNuevo] = useState(false);
@@ -37,7 +42,8 @@ export default function Compartir() {
     setGuardando(true);
     setError("");
     try {
-      if (audio) await subirAudio(p.id, audio.uri, audio.nombre, audio.tipo);
+      for (const a of audios) await subirAudio(p.id, a.uri, a.nombre, a.tipo);
+      for (const f of fotos) await subirFoto(p.id, f.uri, f.tipo);
       if (texto) await supabase.from("pedidos").update({ notas: [p.notas, texto].filter(Boolean).join("\n") }).eq("id", p.id);
       router.dismissTo("/");
       router.push(`/pedido/${p.id}`);
@@ -49,7 +55,7 @@ export default function Compartir() {
 
   const salir = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-  if (!audio && !texto) {
+  if (!audio && !fotos.length && !texto) {
     return (
       <Pantalla titulo="Compartir" volver={salir}>
         <Vacio icono="share-outline" titulo="No llegó nada" texto="Vuelve a compartir el audio desde WhatsApp." />
@@ -60,18 +66,31 @@ export default function Compartir() {
   if (nuevo) {
     return (
       <Pantalla titulo="Nuevo pedido" volver={() => setNuevo(false)}>
-        <FormPedido audioInicial={audio} textoInicial={texto} />
+        <FormPedido audioInicial={audio} textoInicial={texto} fotosIniciales={fotos} />
       </Pantalla>
     );
   }
 
   return (
-    <Pantalla titulo={audio ? "Recibí un audio" : "Recibí un mensaje"} volver={salir}>
+    <Pantalla titulo={fotos.length ? (fotos.length === 1 ? "Recibí una foto" : `Recibí ${fotos.length} fotos`) : audio ? "Recibí un audio" : "Recibí un mensaje"} volver={salir}>
       <Tarjeta>
-        <Fila style={{ flexWrap: "nowrap" }}>
-          <Ionicons name={audio ? "musical-notes" : "chatbubble-ellipses-outline"} size={28} color={C.verde} />
-          <Texto style={{ flex: 1 }} numberOfLines={audio ? 1 : 6}>{audio ? audio.nombre ?? "Audio de WhatsApp" : texto}</Texto>
-        </Fila>
+        {fotos.length > 0 && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {fotos.map((f, k) => <Image key={k} source={{ uri: f.uri }} style={{ width: "31%", aspectRatio: 1, borderRadius: 12 }} />)}
+          </View>
+        )}
+        {audios.map((a, k) => (
+          <Fila key={k} style={{ flexWrap: "nowrap" }}>
+            <Ionicons name="musical-notes" size={28} color={C.verde} />
+            <Texto style={{ flex: 1 }} numberOfLines={1}>{a.nombre ?? "Audio de WhatsApp"}</Texto>
+          </Fila>
+        ))}
+        {!!texto && (
+          <Fila style={{ flexWrap: "nowrap" }}>
+            <Ionicons name="chatbubble-ellipses-outline" size={28} color={C.verde} />
+            <Texto style={{ flex: 1 }} numberOfLines={6}>{texto}</Texto>
+          </Fila>
+        )}
       </Tarjeta>
 
       <Titulo tam={T.titulo}>¿De qué pedido es?</Titulo>

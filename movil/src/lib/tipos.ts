@@ -60,3 +60,18 @@ export type Compra = {
   pedido_id: number | null;
   created_at: string;
 };
+
+export type Foto = {
+  id: number;
+  pedido_id: number;
+  ruta: string;
+  created_at: string;
+};
+
+export type Ingrediente = {
+  id?: number;
+  producto_id?: number;
+  nombre: string;
+  cantidad: number;
+  unidad: string;
+};

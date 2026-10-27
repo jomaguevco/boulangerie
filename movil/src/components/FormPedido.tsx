@@ -11,6 +11,8 @@ import { sincronizarAvisos } from "@/lib/avisos";
 import { C, R, T } from "@/lib/tema";
 import ElegirFecha from "./ElegirFecha";
 import GrabarAudio from "./GrabarAudio";
+import { FotosLocales, type FotoLocal } from "./Fotos";
+import { subirFoto } from "@/lib/fotos";
 import { Aviso, Boton, Campo, Dialogo, Etiqueta, Fila, Opciones, Separador, Tarjeta, Texto, Titulo } from "./ui";
 
 export type AudioLocal = { uri: string; nombre: string | null; tipo: string | null };
@@ -29,8 +31,10 @@ function Seccion({ n, titulo, children }: { n: number; titulo: string; children:
   );
 }
 
-export default function FormPedido({ inicial, audioInicial, textoInicial }: {
-  inicial?: Pedido; audioInicial?: AudioLocal | null; textoInicial?: string;
+type Clienta = { nombre: string; telefono: string | null };
+
+export default function FormPedido({ inicial, audioInicial, textoInicial, fotosIniciales }: {
+  inicial?: Pedido; audioInicial?: AudioLocal | null; textoInicial?: string; fotosIniciales?: FotoLocal[];
 }) {
   const editando = !!inicial;
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -47,10 +51,43 @@ export default function FormPedido({ inicial, audioInicial, textoInicial }: {
   const [totalManual, setTotalManual] = useState(inicial ? String(inicial.total) : "");
   const [adelanto, setAdelanto] = useState(inicial ? String(inicial.adelanto) : "");
   const [audios, setAudios] = useState<AudioLocal[]>(audioInicial ? [audioInicial] : []);
+  const [fotos, setFotos] = useState<FotoLocal[]>(fotosIniciales ?? []);
+
+  // Clientas de pedidos anteriores, para no volver a escribir su celular
+  const [clientas, setClientas] = useState<Clienta[]>([]);
+  const [escribiendoNombre, setEscribiendoNombre] = useState(false);
+  // Pedidos que ya hay ese día, para avisar si está cargado
+  const [delDia, setDelDia] = useState<{ id: number; cliente_nombre: string }[]>([]);
+  const [maxDia, setMaxDia] = useState(3);
 
   const [confirmar, setConfirmar] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    supabase.from("pedidos").select("cliente_nombre, cliente_telefono").order("created_at", { ascending: false }).limit(500)
+      .then(({ data }) => {
+        const vistos = new Map<string, Clienta>();
+        for (const c of (data as { cliente_nombre: string; cliente_telefono: string | null }[]) ?? []) {
+          const clave = (c.cliente_telefono?.replace(/\D/g, "") || c.cliente_nombre.trim().toLowerCase());
+          if (!vistos.has(clave)) vistos.set(clave, { nombre: c.cliente_nombre, telefono: c.cliente_telefono });
+        }
+        setClientas(Array.from(vistos.values()));
+      });
+    supabase.from("ajustes").select("valor").eq("clave", "max_pedidos_dia").maybeSingle()
+      .then(({ data }) => { if (data?.valor) setMaxDia(Number(data.valor) || 3); });
+  }, []);
+
+  useEffect(() => {
+    if (!fecha) return setDelDia([]);
+    let q = supabase.from("pedidos").select("id, cliente_nombre").eq("fecha_entrega", fecha).eq("cancelado", false);
+    if (inicial) q = q.neq("id", inicial.id);
+    q.then(({ data }) => setDelDia((data as { id: number; cliente_nombre: string }[]) ?? []));
+  }, [fecha, inicial]);
+
+  const sugerencias = escribiendoNombre && nombre.trim().length >= 2
+    ? clientas.filter((c) => c.nombre.toLowerCase().includes(nombre.trim().toLowerCase()) && c.nombre !== nombre).slice(0, 4)
+    : [];
 
   useEffect(() => {
     supabase.from("productos").select("*").eq("activo", true).order("categoria").order("nombre")
@@ -124,6 +161,7 @@ export default function FormPedido({ inicial, audioInicial, textoInicial }: {
         if (error) throw error;
       }
       for (const a of audios) await subirAudio(id!, a.uri, a.nombre, a.tipo);
+      for (const f of fotos) await subirFoto(id!, f.uri, f.tipo);
       sincronizarAvisos();
       setConfirmar(false);
       if (editando) router.back();
@@ -198,17 +236,47 @@ export default function FormPedido({ inicial, audioInicial, textoInicial }: {
       </Seccion>
 
       <Seccion n={2} titulo="¿Quién pide?">
-        <Campo etiqueta="Nombre" value={nombre} onChangeText={setNombre} placeholder="Nombre de la clienta o cliente" autoCapitalize="words" />
+        <Campo etiqueta="Nombre" value={nombre} onChangeText={(v) => { setNombre(v); setEscribiendoNombre(true); }}
+          onBlur={() => setTimeout(() => setEscribiendoNombre(false), 300)}
+          placeholder="Nombre de la clienta o cliente" autoCapitalize="words" />
+        {sugerencias.length > 0 && (
+          <View style={{ gap: 6 }}>
+            <Texto suave tam={14}>¿Es alguna de estas clientas?</Texto>
+            {sugerencias.map((c, k) => (
+              <Pressable key={k} accessibilityRole="button" onPress={() => { setNombre(c.nombre); if (c.telefono) setTelefono(c.telefono); setEscribiendoNombre(false); }}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: R.boton, backgroundColor: pressed ? C.panel : C.fondo, borderWidth: 1, borderColor: C.borde })}>
+                <Ionicons name="person-circle-outline" size={26} color={C.verde} />
+                <View style={{ flex: 1 }}>
+                  <Texto negrita>{c.nombre}</Texto>
+                  {c.telefono && <Texto suave tam={14}>{c.telefono}</Texto>}
+                </View>
+                <Texto negrita color={C.verde}>Elegir</Texto>
+              </Pressable>
+            ))}
+          </View>
+        )}
         <Campo etiqueta="Celular" ayuda="(para escribirle por WhatsApp)" value={telefono} onChangeText={setTelefono} placeholder="9xx xxx xxx" keyboardType="phone-pad" />
       </Seccion>
 
       <Seccion n={3} titulo="¿Para cuándo?">
         <ElegirFecha fecha={fecha} setFecha={setFecha} horaV={horaV} setHora={setHora} />
+        {delDia.length > 0 && (
+          <Aviso tono={delDia.length >= maxDia ? "rojo" : "naranja"} icono={delDia.length >= maxDia ? "warning-outline" : "information-circle-outline"}>
+            <Texto negrita color={delDia.length >= maxDia ? C.alerta : C.accionOscuro}>
+              {delDia.length >= maxDia ? `¡Ese día ya está lleno! Tienes ${delDia.length} pedidos.` : `Ese día ya tienes ${delDia.length} pedido${delDia.length === 1 ? "" : "s"}.`}
+            </Texto>
+            <Texto color={delDia.length >= maxDia ? C.alerta : C.accionOscuro}>{delDia.map((d) => d.cliente_nombre).join(", ")}</Texto>
+          </Aviso>
+        )}
       </Seccion>
 
       <Seccion n={4} titulo="Detalles">
         <Campo etiqueta="Mensaje en la torta" value={mensaje} onChangeText={setMensaje} placeholder="Ej.: Feliz cumpleaños, Lucía" />
         <Campo etiqueta="Notas" ayuda="(lo que te dijeron por WhatsApp)" value={notas} onChangeText={setNotas} multiline placeholder="Ej.: sin nueces, la recoge su hija" />
+        <View style={{ gap: 8 }}>
+          <Texto negrita tam={16}>Foto de cómo quiere la torta</Texto>
+          <FotosLocales fotos={fotos} setFotos={setFotos} />
+        </View>
         <View style={{ gap: 8 }}>
           <Texto negrita tam={16}>Audios de WhatsApp</Texto>
           {audios.map((a, k) => (

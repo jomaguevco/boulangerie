@@ -6,14 +6,24 @@ import Constants from "expo-constants";
 import { supabase } from "@/lib/supabase";
 import { avisosPermitidos, prepararAvisos, sincronizarAvisos } from "@/lib/avisos";
 import { T } from "@/lib/tema";
-import { Aviso, Boton, Chip, Dialogo, Pantalla, Tarjeta, Texto, Titulo } from "@/components/ui";
+import { Aviso, Boton, Chip, Dialogo, Opciones, Pantalla, Tarjeta, Texto, Titulo } from "@/components/ui";
 
 export default function Mas() {
   const [permitidos, setPermitidos] = useState<boolean | null>(null);
   const [mensaje, setMensaje] = useState("");
   const [salir, setSalir] = useState(false);
+  const [maxDia, setMaxDia] = useState<number | null>(null);
 
-  useFocusEffect(useCallback(() => { avisosPermitidos().then(setPermitidos); }, []));
+  useFocusEffect(useCallback(() => {
+    avisosPermitidos().then(setPermitidos);
+    supabase.from("ajustes").select("valor").eq("clave", "max_pedidos_dia").maybeSingle()
+      .then(({ data }) => setMaxDia(Number(data?.valor) || 3));
+  }, []));
+
+  async function cambiarMax(n: number) {
+    setMaxDia(n);
+    await supabase.from("ajustes").upsert({ clave: "max_pedidos_dia", valor: String(n) });
+  }
 
   async function activar() {
     await prepararAvisos();
@@ -52,15 +62,23 @@ export default function Mas() {
       </Tarjeta>
 
       <Tarjeta>
+        <Titulo tam={T.titulo}>¿Cuántos pedidos puedes hacer en un día?</Titulo>
+        <Texto suave>Si un día ya tiene esa cantidad, te aviso al anotar otro pedido.</Texto>
+        {maxDia !== null && (
+          <Opciones opciones={[1, 2, 3, 4, 5, 6, 8, 10].map((n) => ({ v: n, t: String(n) }))} valor={maxDia} onCambio={cambiarMax} />
+        )}
+      </Tarjeta>
+
+      <Tarjeta>
         <Titulo tam={T.titulo}>Productos y precios</Titulo>
         <Texto suave>Los que aparecen al anotar un pedido nuevo.</Texto>
         <Boton variante="suave" icono="pricetags-outline" texto="Ver y cambiar precios" onPress={() => router.push("/productos")} />
       </Tarjeta>
 
       <Tarjeta>
-        <Titulo tam={T.titulo}>Guardar un audio de WhatsApp</Titulo>
+        <Titulo tam={T.titulo}>Guardar un audio o foto de WhatsApp</Titulo>
         <View style={{ gap: 6 }}>
-          <Texto>1. En WhatsApp, mantén apretado el audio.</Texto>
+          <Texto>1. En WhatsApp, mantén apretado el audio o la foto.</Texto>
           <Texto>2. Toca el botón <Texto negrita>Compartir</Texto> (arriba).</Texto>
           <Texto>3. Elige <Texto negrita>Boulangerie</Texto>.</Texto>
           <Texto>4. Escoge a qué pedido pertenece.</Texto>

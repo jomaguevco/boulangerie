@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/banner.svg" alt="Boulangerie: Pedidos para una pastelería: panel web y app Android" width="100%">
+</p>
+
 # Boulangerie
 
 Software de pedidos para una pastelería casera (Perú · soles · hora de Lima). Está pensado para una persona que no se lleva bien con la tecnología.
@@ -59,3 +63,9 @@ npm run dev
 ```
 
 Para la app móvil, ver `movil/`.
+
+---
+
+<p align="center">
+  <sub>Hecho por <a href="https://github.com/jomaguevco">José Mariano Guevara</a> · Chiclayo, Perú</sub>
+</p>
